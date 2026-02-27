@@ -1,0 +1,38 @@
+# Build stage
+FROM node:22-bullseye AS builder
+
+# Install pnpm and dependencies for building compass
+RUN npm install -g pnpm && apt-get update && apt-get install -y python3 make g++ git
+
+WORKDIR /app
+
+# Copy all files (including submodules)
+COPY . .
+
+# Run bootstrap (this installs submodule dependencies and runs lerna)
+RUN bash bootstrap.sh
+
+# Install root dependencies
+RUN pnpm install --frozen-lockfile
+
+# Build client and server
+RUN pnpm run build-client:production
+RUN pnpm run build-server:production
+
+# Production stage
+FROM node:22-slim
+
+WORKDIR /app
+
+# Only copy necessary files for runtime
+COPY --from=builder /app/dist /app/dist
+COPY --from=builder /app/package.json /app/package.json
+COPY --from=builder /app/node_modules /app/node_modules
+# We need assets from src for templates (eta files)
+COPY --from=builder /app/src/*.eta /app/src/
+COPY --from=builder /app/src/favicon.svg /app/src/
+
+EXPOSE 8080
+
+# Use node to run the built server
+CMD [ "node", "dist/server.js", "--host", "0.0.0.0" ]
