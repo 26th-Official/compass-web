@@ -157,6 +157,13 @@ function CompassWorkspace({
           data-testid="compass-web-connected"
           className={connectedContainerStyles}
         >
+          <button
+            className={logoutButtonStyles}
+            onClick={() => window.location.href = '/logout'}
+            title="Logout"
+          >
+            <LogoutIcon />
+          </button>
           <WorkspacesPlugin
             initialWorkspaceTabs={initialWorkspaceTabs}
             openOnEmptyWorkspace={{ type: 'Welcome' }}
@@ -212,7 +219,38 @@ const connectedContainerStyles = css({
   width: '100%',
   height: '100%',
   display: 'flex',
+  position: 'relative',
 });
+
+const logoutButtonStyles = css({
+  position: 'fixed',
+  top: '12px',
+  left: '12px',
+  zIndex: 99999, // Ensure it's above everything
+  backgroundColor: 'transparent',
+  border: 'none',
+  borderRadius: '4px',
+  padding: '6px',
+  cursor: 'pointer',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  color: 'white',
+  opacity: 0.6,
+  transition: 'all 0.2s',
+  '&:hover': {
+    opacity: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+  }
+});
+
+const LogoutIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+    <polyline points="16 17 21 12 16 7"></polyline>
+    <line x1="21" y1="12" x2="9" y2="12"></line>
+  </svg>
+);
 
 const CompassWeb = ({
   appName,

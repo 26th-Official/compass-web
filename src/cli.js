@@ -94,6 +94,14 @@ function readCliArgs() {
       description: 'Master password to encrypt/decrypt connection credentials',
       default: 'default-master-password',
     })
+    .option('admin-username', {
+      type: 'string',
+      description: 'Username for administrative access',
+    })
+    .option('admin-password', {
+      type: 'string',
+      description: 'Password for administrative access',
+    })
     .parse();
 
   /**

@@ -11,9 +11,18 @@ const args = readCliArgs();
 const connectionManager = new InMemoryConnectionManager(args);
 
 const exportIds = new NodeCache({ stdTTL: 3600 });
-
 const fastify = require('fastify')({
   logger: true,
+});
+
+fastify.register(require('@fastify/cookie'));
+
+fastify.register(require('@fastify/jwt'), {
+  secret: args.masterPassword || 'super-secret-key',
+  cookie: {
+    cookieName: 'token',
+    signed: false,
+  },
 });
 
 fastify.decorate('args', args);
@@ -34,8 +43,6 @@ fastify.register(require('@fastify/view'), {
 });
 
 fastify.register(require('@fastify/websocket'));
-
-fastify.register(require('@fastify/cookie'));
 
 fastify.register(require('@fastify/formbody'));
 

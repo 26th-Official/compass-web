@@ -49,9 +49,62 @@ module.exports = function (fastify, opts, done) {
     settings.enableCreatingNewConnections = true;
   }
 
+  if (args.adminUsername && args.adminPassword) {
+    fastify.addHook('onRequest', async (request, reply) => {
+      // Allow access to login, logout, and static assets
+      if (
+        request.url === '/login' ||
+        request.url === '/logout' ||
+        request.url.startsWith('/favicon.svg') ||
+        request.url.startsWith('/login-assets')
+      ) {
+        return;
+      }
+
+      try {
+        await request.jwtVerify({ onlyCookie: true });
+      } catch (err) {
+        if (request.url === '/' || !request.url.includes('/explorer/v1/')) {
+         const csrfToken = reply.generateCsrf();
+         return reply.view('login.eta', { appName: args.appName, csrfToken, error: null });
+        }
+        reply.code(401).send({ error: 'Unauthorized' });
+      }
+    });
+  }
+
   if (args.basicAuth) {
     fastify.addHook('onRequest', fastify.basicAuth);
   }
+
+  fastify.post('/login', async (request, reply) => {
+    const { username, password } = request.body;
+
+    if (username === args.adminUsername && password === args.adminPassword) {
+      const token = await reply.jwtSign(
+        { username },
+        { expiresIn: '3d' } // 3 days as requested
+      );
+
+      reply
+        .setCookie('token', token, {
+          path: '/',
+          httpOnly: true,
+          secure: false, // Set to false for now to ensure it works on localhost without HTTPS
+          sameSite: 'strict',
+          maxAge: 3 * 24 * 60 * 60 // 3 days in seconds
+        })
+        .send({ success: true });
+    } else {
+      reply.status(401).send({ error: 'Invalid username or password' });
+    }
+  });
+
+  fastify.get('/logout', async (request, reply) => {
+    reply
+      .clearCookie('token', { path: '/' })
+      .redirect('/');
+  });
 
   fastify.get('/version', (request, reply) => {
     reply.send({
